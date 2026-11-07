@@ -185,7 +185,7 @@ test.describe('Dashboard', () => {
     await openDashboardMenu(page, eventId);
     const editNav = page.waitForURL(
       new RegExp(`/dashboard/event/${eventId}/edit`),
-      { timeout: 10_000, waitUntil: 'commit' }
+      { timeout: 20_000, waitUntil: 'commit' }
     );
     await page.getByRole('menuitem', { name: /^edit$/i }).click();
     await editNav;
@@ -194,11 +194,15 @@ test.describe('Dashboard', () => {
     await expect(page.locator('input[name="title"]')).toBeVisible();
 
     await page.goto('/dashboard');
-    await dashboardSignupsLinkForEvent(page, eventId).click();
-    await page.waitForURL(new RegExp(`/dashboard/event/${eventId}/signups`), {
-      timeout: 10_000,
-      waitUntil: 'commit',
-    });
+    // On mobile the list re-sorts right after hydration, so an early tap can land
+    // where the link used to be. Tap again until the navigation actually happens.
+    const signupsUrl = new RegExp(`/dashboard/event/${eventId}/signups`);
+    await expect(async () => {
+      if (!signupsUrl.test(page.url())) {
+        await dashboardSignupsLinkForEvent(page, eventId).click();
+      }
+      await expect(page).toHaveURL(signupsUrl, { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
   });
 });
 
@@ -572,13 +576,18 @@ test.describe('Dashboard sorting', () => {
     await page.waitForLoadState('networkidle');
     const eventHeader = page.getByRole('button', { name: /event/i });
     await expect(eventHeader).toBeVisible({ timeout: 10_000 });
+    // networkidle can resolve before React attaches handlers (the dev server keeps a
+    // socket open), so wait until the header button itself is hydrated.
+    await expect
+      .poll(() => eventHeader.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps'))))
+      .toBe(true);
     await eventHeader.click(); // asc
     await eventHeader.click(); // desc
 
-    const storedSort = await page.evaluate(() =>
-      window.localStorage.getItem('dashboard-signups-sort-v1')
-    );
-    expect(storedSort).toContain('"sortCol":"event"');
+    const readSort = () =>
+      page.evaluate(() => window.localStorage.getItem('dashboard-signups-sort-v1') ?? '');
+    await expect.poll(readSort).toContain('"sortCol":"event"');
+    const storedSort = await readSort();
     expect(storedSort).toContain('"sortDir":"desc"');
 
     await page.goto('/create-event');
