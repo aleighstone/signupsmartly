@@ -22,7 +22,7 @@ export const changelog: Release[] = [
       },
       {
         type: 'fixed',
-        text: '**Add to Calendar shows the right time**: The Add to Calendar button after you sign up now adds your spot at the exact time shown on the signup page. Before, Google Calendar could shift it by several hours.',
+        text: '**Add to Calendar shows the right time**: The Add to Calendar button after you sign up now adds your spot at the exact time shown on the signup page. Before, Google Calendar was converting to UTC causing some timezones to map incorrectly.',
       },
     ],
   },

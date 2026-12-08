@@ -16,6 +16,39 @@ const ADMIN_EMAIL =
 
 const EMAIL_FROM = FROM_EMAIL;
 
+// Stored values are displayed exactly as entered (AGENTS.md: no timezone conversion).
+// Slot timestamps are read in UTC; YYYY-MM-DD dates are parsed as integers.
+const STORED_DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
+const STORED_TIME_FORMAT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+function safeFormatDate(d: string | null): string {
+  if (!d) return 'TBD';
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.trim());
+  const date = ymd
+    ? new Date(Date.UTC(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])))
+    : new Date(d);
+  if (isNaN(date.getTime())) return 'TBD';
+  return STORED_DATE_FORMAT.format(date);
+}
+
+function safeFormatTime(t: string | null): string | null {
+  if (!t) return null;
+  const date = new Date(t);
+  if (isNaN(date.getTime())) return null;
+  // Newer ICU puts a narrow no-break space before AM/PM; keep a plain space.
+  return STORED_TIME_FORMAT.format(date).replace(/\u202f/g, ' ');
+}
+
 function escapeHtmlAttr(url: string): string {
   return url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
@@ -44,20 +77,7 @@ function buildSignupEmailDetails(params: {
 
   const labelSpotOrItem = isSimple ? 'Item' : 'Spot';
 
-  const safeFormatDate = (d: string | null): string => {
-    if (!d) return 'TBD';
-    const dateStr = d.includes('T') ? d : `${d}T00:00:00`;
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return 'TBD';
-    return format(date, 'EEEE, MMMM d, yyyy');
-  };
 
-  const safeFormatTime = (t: string | null): string | null => {
-    if (!t) return null;
-    const date = new Date(t);
-    if (isNaN(date.getTime())) return null;
-    return format(date, 'h:mm a');
-  };
 
   const spotOrItemRow = `<p style="margin: 0; padding: 12px 0; border-bottom: 1px solid #E5F2E5;"><strong>${labelSpotOrItem}:</strong> ${slot.role_name}</p>`;
   const dateRow = (show: boolean, dateVal: string | null) =>
@@ -177,8 +197,7 @@ export async function sendSignupConfirmation(params: {
           ${detailRows}
         </div>
         ${calendarHtml}
-        <p style="margin: 0 0 16px; color: #27272A;">Need to cancel? Use the link below:</p>
-        <a href="${cancelUrl}" style="display: inline-block; background-color: #FFFFFF; color: #27272A; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 2px solid #27272A;">Cancel signup</a>
+        <p style="margin: 0; color: #27272A;">Change of plans? <a href="${cancelUrl}" style="color: #15803D; text-decoration: underline;">Cancel signup</a></p>
       </div>
       <div style="padding: 16px 24px; border-top: 1px solid #E5F2E5; font-size: 14px; color: #71717A;">
         <div style="margin-bottom: 4px;">Organized with SignupSmartly</div>
@@ -362,20 +381,7 @@ export async function sendOrganizerInstantNotification(params: {
   const settingsUrl = `${APP_URL}/dashboard/settings`;
   const signupsUrl = `${APP_URL}/dashboard/event/${event.id}/signups`;
 
-  const safeFormatDate = (d: string | null): string => {
-    if (!d) return 'TBD';
-    const dateStr = d.includes('T') ? d : `${d}T00:00:00`;
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return 'TBD';
-    return format(date, 'EEEE, MMMM d, yyyy');
-  };
 
-  const safeFormatTime = (t: string | null): string | null => {
-    if (!t) return null;
-    const date = new Date(t);
-    if (isNaN(date.getTime())) return null;
-    return format(date, 'h:mm a');
-  };
 
   const isSimple = event.signup_type === 'simple';
   const labelSpotOrItem = isSimple ? 'Item' : 'Spot';
@@ -458,20 +464,7 @@ export async function sendOrganizerDigest(params: {
   const logoUrl = `${APP_URL}/smartly-icon.png`;
   const settingsUrl = `${APP_URL}/dashboard/settings`;
 
-  const safeFormatDate = (d: string | null): string => {
-    if (!d) return 'TBD';
-    const dateStr = d.includes('T') ? d : `${d}T00:00:00`;
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return 'TBD';
-    return format(date, 'EEEE, MMMM d, yyyy');
-  };
 
-  const safeFormatTime = (t: string | null): string | null => {
-    if (!t) return null;
-    const date = new Date(t);
-    if (isNaN(date.getTime())) return null;
-    return format(date, 'h:mm a');
-  };
 
   const dateRange = isWeekly
     ? format(new Date(), 'MMMM d, yyyy')
@@ -802,13 +795,6 @@ export async function sendEventCreatedConfirmation(params: {
   const signupUrl = `${APP_URL}/event/${eventId}`;
   const signupsUrl = `${APP_URL}/dashboard/event/${eventId}/signups`;
 
-  const safeFormatDate = (d: string | null): string => {
-    if (!d) return 'TBD';
-    const dateStr = d.includes('T') ? d : `${d}T00:00:00`;
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return 'TBD';
-    return format(date, 'EEEE, MMMM d, yyyy');
-  };
 
   const eventRow = `<p style="margin: 0; padding: 12px 0; border-bottom: 1px solid #E5F2E5;"><strong>Event:</strong> ${eventTitle}</p>`;
 
@@ -899,19 +885,6 @@ export async function sendSignupCancelledByOrganizer(params: {
   const isSimple = event.signup_type === 'simple';
   const labelSpotOrItem = isSimple ? 'Item' : 'Spot';
 
-  const safeFormatDate = (d: string | null): string => {
-    if (!d) return 'TBD';
-    const dateStr = d.includes('T') ? d : `${d}T00:00:00`;
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return 'TBD';
-    return format(date, 'EEEE, MMMM d, yyyy');
-  };
-  const safeFormatTime = (t: string | null): string | null => {
-    if (!t) return null;
-    const date = new Date(t);
-    if (isNaN(date.getTime())) return null;
-    return format(date, 'h:mm a');
-  };
 
   const eventRow = `<p style="margin: 0; padding: 12px 0; border-bottom: 1px solid #E5F2E5;"><strong>Event:</strong> ${event.title}</p>`;
   const dateRow = event.start_date
