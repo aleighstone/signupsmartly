@@ -151,10 +151,10 @@ export async function sendSignupConfirmation(params: {
   const googleCalendarUrl = buildGoogleCalendarUrl(calendarInput);
   const icsFile = buildIcsFile(calendarInput);
   const calendarHtml = googleCalendarUrl
-    ? `<div style="margin: 0 0 24px;">
-          <a href="${escapeHtmlAttr(googleCalendarUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #15803D; color: #FFFFFF; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">Add to Google Calendar</a>${
+    ? `<div style="margin: 24px 0 0;">
+          <a href="${escapeHtmlAttr(googleCalendarUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #15803D; color: #FFFFFF; padding: 12px 24px; border-radius: 8px; font-size: 16px; line-height: 1.25; text-decoration: none; font-weight: 600;">Add to Google Calendar</a>${
             icsFile
-              ? `<p style="margin: 8px 0 0; font-size: 14px; color: #71717A;">Using Apple Calendar or Outlook? Open the attached calendar file.</p>`
+              ? `<p style="margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: #71717A;">Apple Calendar or Outlook? Open the attached calendar file.</p>`
               : ''
           }
         </div>`
@@ -193,17 +193,17 @@ export async function sendSignupConfirmation(params: {
       </div>
       <div style="padding: 24px;">
         <h1 style="font-size: 24px; font-weight: 600; color: #27272A; margin: 0 0 20px;">You're signed up!</h1>
-        <div style="background-color: #F0F9F0; border-radius: 8px; padding: 0 20px; margin-bottom: 24px;">
+        <div style="background-color: #F0F9F0; border-radius: 8px; padding: 0 20px;">
           ${detailRows}
         </div>
         ${calendarHtml}
-        <p style="margin: 0; color: #27272A;">Change of plans? <a href="${cancelUrl}" style="color: #15803D; text-decoration: underline;">Cancel signup</a></p>
       </div>
-      <div style="padding: 16px 24px; border-top: 1px solid #E5F2E5; font-size: 14px; color: #71717A;">
-        <div style="margin-bottom: 4px;">Organized with SignupSmartly</div>
-        <div style="margin-top: 4px;">
-          <a href="${manageUrl}" style="color: #15803D; text-decoration: underline;">Manage reminder preferences</a>
-        </div>
+      <div style="padding: 20px 24px; border-top: 1px solid #E5F2E5; font-size: 14px; line-height: 1.5; color: #71717A;">
+        <p style="margin: 0 0 6px;">Change of plans? <a href="${cancelUrl}" style="color: #15803D; text-decoration: underline;">Cancel signup</a></p>
+        <p style="margin: 0;"><a href="${manageUrl}" style="color: #15803D; text-decoration: underline;">Manage reminder preferences</a></p>
+      </div>
+      <div style="padding: 16px 24px; border-top: 1px solid #E5F2E5; font-size: 14px; line-height: 1.5; color: #71717A;">
+        <p style="margin: 0;">Organized with SignupSmartly</p>
       </div>
     </div>
   </div>
