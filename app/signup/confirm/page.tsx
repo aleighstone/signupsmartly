@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { serviceSupabase } from '@/lib/supabase-service';
 import { getOrgBySlug } from '@/lib/org-branding';
-import { generateAddToCalendarUrl } from '@/lib/calendar';
-import type { Event, Slot } from '@/types/database';
+import { buildGoogleCalendarUrl, calendarInputForSignup } from '@/lib/calendar-invite';
 import { formatTimeRange } from '@/lib/calendar';
 import { TrackSignupSubmitted } from '@/app/providers/PostHogTracker';
 import { format } from 'date-fns';
@@ -34,6 +33,7 @@ export default async function ConfirmPage({ searchParams }: PageProps) {
   const signup = signupRows[0];
 
   type SignupWithRelations = {
+    id: string;
     name: string;
     cancel_token: string;
     comment: string | null;
@@ -58,15 +58,20 @@ export default async function ConfirmPage({ searchParams }: PageProps) {
     title?: string;
     location?: string | null;
     start_date?: string | null;
+    end_date?: string | null;
     signup_type?: 'scheduled' | 'simple' | 'availability';
     theme?: unknown;
   };
 
-  const calendarUrl = generateAddToCalendarUrl({
-    event: eventAny as Event,
-    slot: slotAny as Slot,
-    volunteerName: signupTyped.name,
-  });
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.signupsmartly.com';
+  const calendarUrl = buildGoogleCalendarUrl(
+    calendarInputForSignup({
+      signupId: signupTyped.id,
+      event: { ...eventAny, title: eventAny.title ?? '' },
+      slot: { ...slotAny, role_name: slotAny.role_name ?? '' },
+      eventUrl: `${appUrl}/event/${eventAny.id}`,
+    })
+  );
   const cancelUrl = `/signup/cancel?token=${signupTyped.cancel_token}`;
   const hasTime = !!slotAny.start_time;
   const timeRange = hasTime
@@ -189,7 +194,7 @@ export default async function ConfirmPage({ searchParams }: PageProps) {
 
         {!isAvailability && (
           <div className="flex flex-col gap-3">
-            {dateSource && (
+            {calendarUrl && (
               <a
                 href={calendarUrl}
                 target="_blank"

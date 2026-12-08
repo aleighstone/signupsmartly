@@ -1,5 +1,3 @@
-import type { Event, Slot } from '@/types/database';
-
 // ---------------------------------------------------------------------------
 // Calendar date helpers — NO timezone conversion for YYYY-MM-DD display
 // ---------------------------------------------------------------------------
@@ -37,40 +35,6 @@ function parseYMD(ymd: string): { y: number; m: number; d: number } | null {
  *  only for day-of-week arithmetic, never for display. */
 function weekdayName(y: number, m: number, d: number): string {
   return WEEKDAYS[new Date(y, m - 1, d).getDay()];
-}
-
-export function generateAddToCalendarUrl(params: {
-  event: Event;
-  slot: Slot;
-  volunteerName: string;
-}) {
-  const { event, slot, volunteerName } = params;
-
-  // Use slot times if present, else event date range
-  const eventStart = event.start_date ?? new Date().toISOString();
-  const start = slot.start_time
-    ? new Date(slot.start_time)
-    : new Date(eventStart);
-  const end = slot.end_time
-    ? new Date(slot.end_time)
-    : event.end_date
-      ? new Date(event.end_date)
-      : new Date(new Date(eventStart).setHours(23, 59, 59, 999));
-
-  const formatForGoogle = (d: Date) =>
-    d.toISOString().replace(/-|:|\.\d\d\d/g, '');
-
-  const title = encodeURIComponent(
-    `${slot.role_name} - ${event.title} (${volunteerName})`
-  );
-  const details = encodeURIComponent(
-    `${slot.role_name}\n\nEvent: ${event.title}\nLocation: ${event.location || 'TBD'}\n\n${event.description || ''}`
-  );
-  const location = encodeURIComponent(event.location || '');
-  const startStr = formatForGoogle(start);
-  const endStr = formatForGoogle(end);
-
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
 }
 
 export function formatEventDateRange(

@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import type { Event, Slot, Signup } from '@/types/database';
 import { renderClaimExistingUserEmail } from '@/emails/claim-existing-user';
 import { renderClaimNewUserEmail } from '@/emails/claim-new-user';
+import { buildGoogleCalendarUrl, buildIcsFile, calendarInputForSignup } from '@/lib/calendar-invite';
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_placeholder');
 
@@ -121,10 +122,39 @@ export async function sendSignupConfirmation(params: {
       linkEventTitleToSignupPage: true,
     });
 
+  const calendarInput = calendarInputForSignup({
+    signupId: signup.id,
+    event,
+    slot,
+    eventUrl: `${APP_URL}/event/${event.id}`,
+  });
+  const googleCalendarUrl = buildGoogleCalendarUrl(calendarInput);
+  const icsFile = buildIcsFile(calendarInput);
+  const calendarHtml = googleCalendarUrl
+    ? `<div style="margin: 0 0 24px;">
+          <a href="${escapeHtmlAttr(googleCalendarUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #15803D; color: #FFFFFF; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600;">Add to Google Calendar</a>${
+            icsFile
+              ? `<p style="margin: 8px 0 0; font-size: 14px; color: #71717A;">Using Apple Calendar or Outlook? Open the attached calendar file.</p>`
+              : ''
+          }
+        </div>`
+    : '';
+
   const { error } = await resend.emails.send({
     from: FROM_EMAIL,
     to: signup.email!,
     subject: `Signed up for ${event.title} — ${slot.role_name}`,
+    ...(icsFile
+      ? {
+          attachments: [
+            {
+              filename: 'add-to-calendar.ics',
+              content: Buffer.from(icsFile, 'utf8'),
+              contentType: 'text/calendar; charset=utf-8; method=PUBLISH',
+            },
+          ],
+        }
+      : {}),
     html: `
 <!DOCTYPE html>
 <html>
@@ -146,6 +176,7 @@ export async function sendSignupConfirmation(params: {
         <div style="background-color: #F0F9F0; border-radius: 8px; padding: 0 20px; margin-bottom: 24px;">
           ${detailRows}
         </div>
+        ${calendarHtml}
         <p style="margin: 0 0 16px; color: #27272A;">Need to cancel? Use the link below:</p>
         <a href="${cancelUrl}" style="display: inline-block; background-color: #FFFFFF; color: #27272A; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 2px solid #27272A;">Cancel signup</a>
       </div>

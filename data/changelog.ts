@@ -14,6 +14,19 @@ export type Release = {
 
 export const changelog: Release[] = [
   {
+    date: 'December 8, 2026',
+    changes: [
+      {
+        type: 'new',
+        text: '**Add to calendar from your confirmation email**: Confirmation emails now include an Add to Google Calendar button, plus a calendar file for Apple Calendar and Outlook. Spots with a date but no time are added as all-day events marked free, so they won\'t block your day.',
+      },
+      {
+        type: 'fixed',
+        text: '**Add to Calendar shows the right time**: The Add to Calendar button after you sign up now adds your spot at the exact time shown on the signup page. Before, Google Calendar could shift it by several hours.',
+      },
+    ],
+  },
+  {
     date: 'November 7, 2026',
     changes: [
       {
