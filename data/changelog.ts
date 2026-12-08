@@ -24,6 +24,10 @@ export const changelog: Release[] = [
         type: 'fixed',
         text: '**Add to Calendar shows the right time**: The Add to Calendar button after you sign up now adds your spot at the exact time shown on the signup page. Before, Google Calendar was converting to UTC causing some timezones to map incorrectly.',
       },
+      {
+        type: 'improved',
+        text: '**Tidier link previews**: When you share a signup link in WhatsApp, iMessage or other messaging apps, the preview now shows a small thumbnail instead of a huge image, and the description reads cleanly without formatting symbols.',
+      },
     ],
   },
   {

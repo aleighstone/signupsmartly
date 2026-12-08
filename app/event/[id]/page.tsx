@@ -6,6 +6,7 @@ import { getEventWithSlots, getEventCoverage, getSignupByCancelToken } from '@/l
 import { getOrgBySlug } from '@/lib/org-branding';
 import { createClient } from '@/lib/supabase-server';
 import { buildVolunteerFacingThemeHead } from '@/data/themes';
+import { SHARE_THUMBNAIL, sharePreviewDescription } from '@/lib/share-preview';
 
 export const dynamic = 'force-dynamic';
 import { EventHeader } from '@/components/EventHeader';
@@ -28,10 +29,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const description = eventData.description
-    ? eventData.description.slice(0, 160).replace(/\n/g, ' ')
-    : 'Sign up for a volunteer spot.';
+  const description = sharePreviewDescription(eventData.description);
 
+  // Small square image so WhatsApp/iMessage show a compact thumbnail, not a banner.
   return {
     title: `${eventData.title} — SignupSmartly`,
     description,
@@ -39,11 +39,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: eventData.title,
       description,
       type: 'website',
+      images: [SHARE_THUMBNAIL],
     },
     twitter: {
       card: 'summary',
       title: eventData.title,
       description,
+      images: [SHARE_THUMBNAIL],
     },
   };
 }
